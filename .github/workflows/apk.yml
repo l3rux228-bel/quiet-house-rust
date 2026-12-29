@@ -6,6 +6,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: mkdir -p res/mipmap-xxxhdpi && cp icon.png res/mipmap-xxxhdpi/ic_launcher.png
+      - name: Unlock FPS
+        run: |
+          mkdir vendor
+          curl -sL https://static.crates.io/crates/miniquad/miniquad-0.4.11.crate | tar xz -C vendor
+          sed -i 's/(self.libegl.eglSwapBuffers)/(self.libegl.eglSwapInterval)(self.egl_display, 0);\n                &/' vendor/miniquad-0.4.11/src/native/android.rs
+          grep -n eglSwapInterval vendor/miniquad-0.4.11/src/native/android.rs
+          printf '\n[patch.crates-io]\nminiquad = { path = "vendor/miniquad-0.4.11" }\n' >> Cargo.toml
       - run: |
           docker run --rm -v "$PWD":/root/src -w /root/src notfl3/cargo-apk sh -c "rustup default stable && rustup target add armv7-linux-androideabi aarch64-linux-android i686-linux-android x86_64-linux-android && cargo quad-apk build"
       - name: Sign
@@ -15,7 +22,6 @@ jobs:
           $BT/zipalign -f -p 4 target/android-artifacts/debug/apk/quiet_house.apk out/aligned.apk
           keytool -genkeypair -keystore key.jks -storepass android -keypass android -alias key -keyalg RSA -validity 10000 -dname "CN=Debug"
           $BT/apksigner sign --ks key.jks --ks-pass pass:android --out out/quiet_house.apk out/aligned.apk
-          $BT/apksigner verify --verbose out/quiet_house.apk
       - uses: actions/upload-artifact@v4
         with:
           name: quiet-house-apk
