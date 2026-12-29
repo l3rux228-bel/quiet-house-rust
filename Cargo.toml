@@ -9,3 +9,5 @@ fontdue = "=0.9.3"
 [package.metadata.android]
 res = "res"
 icon = "@mipmap/ic_launcher"
+[package.metadata.android.activity_attributes]
+"android:exported" = "true"
