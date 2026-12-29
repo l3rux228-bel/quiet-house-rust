@@ -179,9 +179,68 @@ async fn main() {
                 }
             }
         }
+        // Floor boards, ceiling beams, paintings, baseboards, lamps
+        let time = get_time() as f32;
+        for y in 1..10 {
+            for x in 1..10 {
+                if at((x, y)) == b'#' { continue; }
+                let p = center((x, y));
+                for i in 0..4 {
+                    let z = y as f32 + i as f32 * 0.25;
+                    draw_line_3d(vec3(x as f32, 0.005, z), vec3(x as f32 + 1.0, 0.005, z),
+                                 shade(p, 0.12, 0.07, 0.04));
+                }
+                draw_plane(v3(p, 1.2), vec2(0.5, 0.5), None, shade(p, 0.16, 0.14, 0.13));
+                draw_cube(v3(p, 1.17), vec3(1.0, 0.06, 0.1), None, shade(p, 0.25, 0.16, 0.09));
+                if (x * 5 + y * 3) % 11 == 0 {
+                    let f = 0.8 + 0.2 * (time * 9.0 + x as f32).sin() * (time * 3.7).sin();
+                    draw_cube(v3(p, 1.08), vec3(0.14, 0.1, 0.14), None,
+                              Color::new(f, f * 0.75, f * 0.3, 1.0));
+                }
+                for (i, d) in [(1, 0), (-1, 0), (0, 1), (0, -1)].iter().enumerate() {
+                    if at((x + d.0, y + d.1)) != b'#' { continue; }
+                    let n = vec2(d.0 as f32, d.1 as f32);
+                    // flat box lying against the wall
+                    let flat = |w: f32, h: f32, t: f32| {
+                        if d.0 != 0 { vec3(t, h, w) } else { vec3(w, h, t) }
+                    };
+                    let wall = p + n * 0.48;
+                    draw_cube(v3(wall, 0.05), flat(1.0, 0.1, 0.04), None, shade(p, 0.22, 0.13, 0.07));
+                    match (x * 7 + y * 13 + i as i32 * 5) % 9 {
+                        0 => {
+                            draw_cube(v3(wall, 0.72), flat(0.42, 0.32, 0.03), None, shade(p, 0.5, 0.36, 0.12));
+                            draw_cube(v3(wall - n * 0.02, 0.72), flat(0.32, 0.22, 0.02), None, shade(p, 0.15, 0.22, 0.3));
+                        }
+                        1 => {
+                            draw_cube(v3(wall, 0.65), flat(0.44, 0.44, 0.03), None, shade(p, 0.1, 0.16, 0.35));
+                            draw_cube(v3(wall - n * 0.02, 0.65), flat(0.03, 0.44, 0.02), None, shade(p, 0.6, 0.55, 0.45));
+                            draw_cube(v3(wall - n * 0.02, 0.65), flat(0.44, 0.03, 0.02), None, shade(p, 0.6, 0.55, 0.45));
+                        }
+                        _ => {}
+                    }
+                }
+                if at((x, y)) == b'H' {
+                    for side in [-0.2, 0.2] {
+                        draw_cube_wires(v3(p + vec2(side, 0.0), 0.5), vec3(0.4, 1.0, 0.8), BEIGE);
+                    }
+                }
+            }
+        }
+
+        // The Watcher: coat, arms, head, glowing eyes
         let e = g.enemy;
-        draw_cube(v3(e, 0.4), vec3(0.3, 0.8, 0.3), None, shade(e, 0.25, 0.35, 0.3));
-        draw_cube(v3(e, 0.95), vec3(0.28, 0.28, 0.28), None, shade(e, 0.8, 0.8, 0.7));
+        let sway = (time * 5.0).sin() * 0.03;
+        let look_dir = (g.pos - e).normalize_or_zero();
+        let side = vec2(-look_dir.y, look_dir.x);
+        draw_cube(v3(e, 0.25), vec3(0.34, 0.5, 0.34), None, shade(e, 0.12, 0.18, 0.16));
+        draw_cube(v3(e, 0.65), vec3(0.26, 0.34, 0.26), None, shade(e, 0.2, 0.3, 0.26));
+        for k in [-1.0, 1.0] {
+            draw_cube(v3(e + side * 0.21 * k, 0.55 + sway * k), vec3(0.07, 0.5, 0.07), None, shade(e, 0.7, 0.7, 0.62));
+        }
+        draw_cube(v3(e, 0.95 + sway), vec3(0.22, 0.24, 0.22), None, shade(e, 0.8, 0.8, 0.7));
+        for k in [-1.0, 1.0] {
+            draw_cube(v3(e + look_dir * 0.12 + side * 0.055 * k, 0.98 + sway), vec3(0.035, 0.035, 0.035), None, RED);
+        }
 
         set_default_camera();
         let size = h * 0.06;
