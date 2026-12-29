@@ -243,6 +243,7 @@ async fn main() {
         }
 
         set_default_camera();
+        draw_text(&format!("FPS: {}", get_fps()), screen_width() - screen_height() * 0.3, screen_height() * 0.07, screen_height() * 0.05, GREEN);
         let size = h * 0.06;
         let status = format!("Night {}/5   Key: {}", g.night, if g.key { "yes" } else { "no" });
         draw_text(&status, 20.0, size, size, WHITE);
